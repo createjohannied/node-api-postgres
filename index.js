@@ -1,37 +1,30 @@
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
+console.log('PG env seen by Node ->', {
+  PGUSER: process.env.PGUSER,
+  PGDATABASE: process.env.PGDATABASE,
+  PGHOST: process.env.PGHOST,
+  PGPORT: process.env.PGPORT
+});
+
+
 const express = require('express');
-const { Pool } = require('pg');
+const bodyParser = require('body-parser');
+const db = require('./queries');
 
 const app = express();
 const port = 3000;
 
-// Connect to PostgreSQL
-const pool = new Pool({
-  user: 'me',
-  host: 'localhost',
-  database: 'api',
-  password: 'localdb123',
-  port: 5432,
+app.use(bodyParser.json());
+app.use(bodyParser.urlencoded({ extended: true }));
+
+app.get('/', db.displayHome);
+app.get('/users', db.getUsers);
+app.get('/users/:id', db.getUserById);
+app.post('/users', db.createUser);
+app.put('/users/:id', db.updateUser);
+app.delete('/users/:id', db.deleteUser);
+
+app.listen(port, () => {
+  console.log(`App running on port ${port}.`);
 });
-
-// Middleware
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-
-// Root route
-app.get('/', (req, res) => {
-  res.json({ info: 'Node.js, Express, and Postgres API' });
-});
-
-// Test route to check DB
-app.get('/db-test', async (req, res) => {
-  try {
-    const result = await pool.query('SELECT NOW() AS time');
-    res.json(result.rows[0]);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Database connection failed' });
-  }
-});
-
-// Start the server
-app.listen(port, () => console.log(`App running on port ${port}`));
